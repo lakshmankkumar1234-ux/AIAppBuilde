@@ -1,8 +1,9 @@
-
 name: Build AIAppBuilder APK
 
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,30 +12,51 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Check ZIPs and extract
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/app"
+          for ZIP_FILE in "$GITHUB_WORKSPACE"/*.zip; do
+            echo "Unzipping: $ZIP_FILE"
+            unzip -q -o "$ZIP_FILE" -d "$RUNNER_TEMP/app"
+          done
+          SETTINGS=$(find "$RUNNER_TEMP/app" -type f -name "settings.gradle*" | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: settings.gradle not found!"
+            find "$RUNNER_TEMP/app" -maxdepth 5 -type f | head -n 100
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$SETTINGS")"
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Project found at: $PROJECT_DIR"
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          java-version: '17'
+          distribution: 'temurin'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.4"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Extract project ZIP
-        run: unzip -q AIAppBuilder.zip -d .
+      - name: Grant execute permission for gradlew
+        run: chmod +x "${{ steps.project.outputs.dir }}/gradlew"
 
-      - name: Build APK
-        run: gradle -p AIAppBuilder :app:assembleDebug --stacktrace --no-daemon
+      - name: Build Debug APK
+        run: |
+          cd "${{ steps.project.outputs.dir }}"
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AIAppBuilder-debug-apk
-          path: AIAppBuilder/app/build/outputs/apk/debug/*.apk
+          name: AIAppBuilder-APK
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/*.apk
