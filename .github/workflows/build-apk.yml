@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +28,7 @@ jobs:
           gradle-version: "8.4"
 
       - name: Extract project ZIP
-        run: unzip -q "AIAppBuilder_Part1_fixed (1).zip" -d .
+        run: unzip -q AIAppBuilder.zip -d .
 
       - name: Build APK
         run: gradle -p AIAppBuilder :app:assembleDebug --stacktrace --no-daemon
