@@ -1,18 +1,18 @@
 
-name: AIAppBuilder Part 2 APK Build
+name: AIAppBuilder Part 3 APK Build
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'AIAppBuilder_Part2.zip'
+      - 'AIAppBuilder_Part3.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: aiappbuilder-part2-${{ github.ref }}
+  group: aiappbuilder-part3-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -60,12 +60,12 @@ jobs:
         run: |
           set -e
 
-          test -f AIAppBuilder_Part2.zip
+          test -f AIAppBuilder_Part3.zip
 
-          unzip -t AIAppBuilder_Part2.zip
+          unzip -t AIAppBuilder_Part3.zip
 
           mkdir -p extracted
-          unzip -q AIAppBuilder_Part2.zip -d extracted
+          unzip -q AIAppBuilder_Part3.zip -d extracted
 
           PROJECT="extracted/AIAppBuilder"
 
@@ -74,7 +74,7 @@ jobs:
           test -f "$PROJECT/app/build.gradle.kts"
           test -f "$PROJECT/app/src/main/AndroidManifest.xml"
 
-          echo "Part 2 Project verified successfully"
+          echo "Part 3 Project verified successfully"
 
       - name: Setup Gradle 8.4
         uses: gradle/actions/setup-gradle@v4
@@ -99,7 +99,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AIAppBuilder-Part2-APK
+          name: AIAppBuilder-Part3-APK
           path: extracted/AIAppBuilder/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
